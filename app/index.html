@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>获奖档案</title>
+<script>
+  /* 主题要在首帧前定下来，避免闪白 */
+  (function () {
+    try {
+      var t = localStorage.getItem('af.theme') || 'auto';
+      var dark = t === 'dark' || (t === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    } catch (e) {}
+  })();
+</script>
+<link rel="stylesheet" href="css/app.css?v=3">
+</head>
+<body>
+
+<aside class="rail">
+  <div class="brand">
+    <div class="mark">奖</div>
+    <div><b>获奖档案</b><span>AWARD FILE</span></div>
+  </div>
+  <nav id="nav">
+    <a class="on" data-view="overview">概览</a>
+    <a data-view="records">记录 <span class="cnt" id="navCount">0</span></a>
+    <a data-view="stats">统计</a>
+    <a data-view="output">输出</a>
+    <a data-view="settings">设置</a>
+  </nav>
+  <div class="rail-foot">
+    <div><span class="dot"></span><span id="saveState">已保存</span></div>
+    <div id="railMeta">本地存储 · 仅本机可见</div>
+  </div>
+</aside>
+
+<main>
+  <div class="topbar">
+    <div>
+      <h1 id="pageTitle">概览</h1>
+      <div class="sub" id="pageSub">个人获奖与证书档案</div>
+    </div>
+    <div class="sp"></div>
+    <button class="round-btn" id="btnTheme" title="切换深色 / 浅色">☾</button>
+    <button class="btn solid" id="btnNew">＋ 新增</button>
+    <div class="avatar" id="avatar">我</div>
+  </div>
+
+  <!-- ================= 概览 ================= -->
+  <section class="view wrap" id="view-overview">
+    <div class="hero">
+      <div class="hero-main">
+        <div class="greet" id="greet">早上好</div>
+        <p class="quote" id="quote"></p>
+      </div>
+      <button class="round-btn" id="quoteNext" title="换一句">↻</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="k">全部成果</div><div class="v" id="statTotal">0</div></div>
+      <div class="stat"><div class="k">国家级</div><div class="v acc" id="statNational">0</div></div>
+      <div class="stat"><div class="k">本年新增</div><div class="v" id="statYear">0</div></div>
+      <div class="stat"><div class="k">待补充信息</div><div class="v" id="statTodo">0<em>条</em></div></div>
+    </div>
+
+    <div class="cols" id="ovCols">
+      <div class="card">
+        <div class="card-head"><h2>类型 × 级别</h2><span class="hint" id="matrixHint">共 0 条</span></div>
+        <table class="mx">
+          <thead>
+            <tr><th></th>
+              <th><span class="ld" style="background:var(--guo)"></span>国家级</th>
+              <th><span class="ld" style="background:var(--sheng)"></span>省级</th>
+              <th><span class="ld" style="background:var(--shi)"></span>市级</th>
+              <th><span class="ld" style="background:var(--xiao)"></span>校级</th>
+            </tr>
+          </thead>
+          <tbody id="matrixBody"></tbody>
+          <tfoot id="matrixFoot"></tfoot>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>按年份</h2><span class="hint" id="barsHint">—</span></div>
+        <div class="bars" id="barsBox"></div>
+      </div>
+    </div>
+
+    <div class="tl" id="ovTl">
+      <div class="card-head" style="margin:0"><h2>成长时间轴</h2><span class="hint" id="tlHint"></span></div>
+      <div id="timelineBox"></div>
+    </div>
+
+    <div class="onboard" id="onboard" hidden>
+      <div class="ob-ico">📖</div>
+      <h2>档案还是空的</h2>
+      <p>从一句话开始，慢慢长成你自己的档案。</p>
+      <div class="ob-actions">
+        <button class="btn solid" id="obNew">新增第一条</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 记录 ================= -->
+  <section class="view wrap" id="view-records" hidden>
+    <form class="capture" id="captureForm" autocomplete="off">
+      <div class="ico">＋</div>
+      <input id="captureInput" placeholder="一句话录入：蓝桥杯 省一 2025.4">
+      <span class="kbd">Enter</span>
+    </form>
+    <div class="parse-tip">支持 <b>CCPC 郑州 铜牌 2025.9</b>、<b>CET-6 580 2024.6</b> 这类写法；解析结果会先出现在确认框里</div>
+
+    <div class="filters">
+      <span class="lab">类型</span>
+      <div id="filterCat" class="chipset">
+        <button class="fchip on" data-cat="">全部</button>
+        <button class="fchip" data-cat="award">竞赛</button>
+        <button class="fchip" data-cat="cert">证书</button>
+        <button class="fchip" data-cat="honor">荣誉</button>
+      </div>
+      <span class="div"></span>
+      <span class="lab">级别</span>
+      <div id="filterLevel" class="chipset">
+        <button class="fchip on" data-level="">全部</button>
+        <button class="fchip" data-level="国家级">国家级</button>
+        <button class="fchip" data-level="省级">省级</button>
+        <button class="fchip" data-level="市级">市级</button>
+        <button class="fchip" data-level="校级">校级</button>
+      </div>
+      <span class="div"></span>
+      <select class="sel" id="filterYear"><option value="">全部年份</option></select>
+      <div class="sp"></div>
+      <div class="search"><span>⌕</span><input id="recSearch" placeholder="搜索名称 / 竞赛 / 标签"></div>
+    </div>
+
+    <table class="rec">
+      <thead>
+        <tr><th>名称</th><th>类型</th><th>级别 / 等次</th><th>竞赛</th><th>时间</th><th class="ta-r" id="recCount">0 条</th></tr>
+      </thead>
+      <tbody id="recTableBody"></tbody>
+    </table>
+
+    <div class="empty" id="recEmpty" hidden>
+      <div class="empty-ico">📄</div>
+      <p>还没有任何记录</p>
+      <div class="empty-actions">
+        <button class="btn solid" id="btnEmptyNew">新增第一条</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 统计 ================= -->
+  <section class="view wrap" id="view-stats" hidden>
+    <div class="stats">
+      <div class="stat"><div class="k">竞赛奖项</div><div class="v" id="stAward">0</div></div>
+      <div class="stat"><div class="k">资格证书</div><div class="v" id="stCert">0</div></div>
+      <div class="stat"><div class="k">荣誉证书</div><div class="v" id="stHonor">0</div></div>
+      <div class="stat"><div class="k">覆盖年份</div><div class="v" id="stYears">0<em>年</em></div></div>
+    </div>
+
+    <div id="statsBody">
+    <div class="chart-grid">
+      <div class="card">
+        <div class="card-head"><h2>年度趋势</h2><span class="hint" id="trendHint"></span></div>
+        <div class="chart" id="chTrend"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>类型占比</h2><span class="hint" id="donutHint"></span></div>
+        <div class="chart chart-donut" id="chDonut"></div>
+      </div>
+    </div>
+
+    <div class="chart-grid">
+      <div class="card">
+        <div class="card-head"><h2>级别分布</h2><span class="hint">按含金量排序</span></div>
+        <div id="hbLevel"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>竞赛分布</h2><span class="hint" id="hbContestHint"></span></div>
+        <div id="hbContest"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:20px">
+      <div class="card-head"><h2>年度 × 月份分布</h2><span class="hint">颜色越深，记录越集中</span></div>
+      <div class="heat" id="heatBox"></div>
+    </div>
+
+    </div>
+
+    <div class="empty" id="statsEmpty" hidden>
+      <div class="empty-ico">📊</div>
+      <p>有了记录，这里才会长出图表</p>
+    </div>
+  </section>
+
+  <!-- ================= 输出 ================= -->
+  <section class="view wrap" id="view-output" hidden>
+    <div class="out-intro">
+      <h2>把记录变成材料</h2>
+      <p>同一份档案，三种产物。改数据后这里自动更新。</p>
+    </div>
+
+    <div id="outBody">
+    <div class="out-grid">
+      <div class="out-card span2">
+        <div class="out-head">
+          <span class="tag">01</span>
+          <div><h3>简历条目</h3><p>按「级别 → 等次 → 时间」排序，一行一条，复制后直接贴进简历。</p></div>
+        </div>
+        <div class="out-body">
+          <div class="resume" id="resumePrev"></div>
+        </div>
+        <div class="out-foot">
+          <div class="seg" id="resumeStyle">
+            <button data-style="compact" class="on">精简</button>
+            <button data-style="detail">含详情</button>
+          </div>
+          <div class="sp"></div>
+          <span class="hint" id="resumeCount"></span>
+          <button class="btn solid" id="btnCopyResume">复制全部</button>
+        </div>
+      </div>
+
+      <div class="out-card">
+        <div class="out-head">
+          <span class="tag">02</span>
+          <div><h3>成果清单 A4</h3><p>打印或存成 PDF，按类型分组，断页不切断条目。</p></div>
+        </div>
+        <div class="out-body">
+          <div class="page-prev">
+            <div class="pp-title"></div>
+            <div class="pp-sub"></div>
+            <div class="pp-row"></div><div class="pp-row"></div><div class="pp-row"></div>
+            <div class="pp-head"></div>
+            <div class="pp-row"></div><div class="pp-row"></div>
+          </div>
+        </div>
+        <div class="out-foot">
+          <div class="sp"></div>
+          <button class="btn solid" id="btnPrint">打印 / 导出 PDF</button>
+        </div>
+      </div>
+
+      <div class="out-card">
+        <div class="out-head">
+          <span class="tag">03</span>
+          <div><h3>申报表格</h3><p>导出 CSV，Excel 直接打开，列名对齐常见申报表。</p></div>
+        </div>
+        <div class="out-body">
+          <div class="cols-preview">
+            <span class="colm chip cat">名称</span><span class="colm chip cat">时间</span>
+            <span class="colm chip cat">级别</span><span class="colm chip cat">类型</span>
+            <span class="colm chip cat">竞赛</span><span class="colm chip cat">等次</span>
+            <span class="colm chip cat">奖牌</span><span class="colm chip cat">详情</span>
+          </div>
+          <p class="hint" id="csvHint" style="margin-top:12px"></p>
+        </div>
+        <div class="out-foot">
+          <div class="sp"></div>
+          <button class="btn solid" id="btnCsv">导出 CSV</button>
+        </div>
+      </div>
+    </div>
+
+    </div>
+
+    <div class="empty" id="outEmpty" hidden>
+      <div class="empty-ico">✍️</div>
+      <p>还没有记录，先去添加几条再来生成材料</p>
+      <div class="empty-actions"><button class="btn solid" id="btnOutNew">新增第一条</button></div>
+    </div>
+  </section>
+
+  <!-- ================= 设置 ================= -->
+  <section class="view wrap" id="view-settings" hidden>
+    <div class="set-card">
+      <div class="set-title">档案信息</div>
+      <div class="set-row">
+        <div class="l"><b>姓名</b><span>显示在问候语和右上角</span></div>
+        <div class="r"><input class="set-input" id="setName" placeholder="你的名字"></div>
+      </div>
+      <div class="set-row">
+        <div class="l"><b>学校</b><span>导出清单时会印在标题下</span></div>
+        <div class="r"><input class="set-input" id="setSchool" placeholder="学校名称"></div>
+      </div>
+      <div class="set-row">
+        <div class="l"><b>专业</b><span>例如：计算机科学与技术 · 2023 级</span></div>
+        <div class="r"><input class="set-input" id="setMajor" placeholder="专业 / 年级"></div>
+      </div>
+    </div>
+
+    <div class="set-card">
+      <div class="set-title">外观</div>
+      <div class="set-row">
+        <div class="l"><b>主题</b><span>默认跟随系统设置</span></div>
+        <div class="r">
+          <div class="seg" id="themeSeg">
+            <button data-theme="auto" class="on">跟随系统</button>
+            <button data-theme="light">浅色</button>
+            <button data-theme="dark">深色</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="set-card">
+      <div class="set-title">数据</div>
+      <div class="set-row">
+        <div class="l"><b>当前档案</b><span>数据保存在本机，不上传</span></div>
+        <div class="r"><span class="set-val" id="setCount">0 条记录</span></div>
+      </div>
+      <div class="set-row">
+        <div class="l"><b>备份</b><span>导出记录（不含原件图片），换电脑前先导出一份</span></div>
+        <div class="r">
+          <button class="btn" id="btnExportJson">导出 JSON</button>
+          <button class="btn" id="btnImportJson">导入</button>
+          <input type="file" id="importFile" accept=".json" hidden>
+        </div>
+      </div>
+      <div class="set-row danger">
+        <div class="l"><b>清空全部数据</b><span>不可撤销，请务必先导出备份</span></div>
+        <div class="r"><button class="btn danger" id="btnClearAll">清空</button></div>
+      </div>
+    </div>
+
+    <div class="set-card">
+      <div class="set-title">关于</div>
+      <div class="set-row">
+        <div class="l"><b>获奖档案</b><span>v0.2 预览版 · 本地运行 · 无需联网</span></div>
+        <div class="r"><span class="set-val" id="aboutVer">—</span></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- 打印区域（屏幕上不显示） -->
+<div id="printArea"></div>
+
+<!-- 编辑 / 确认弹层 -->
+<dialog id="dlgEdit" class="dlg">
+  <form method="dialog" id="dlgForm">
+    <div class="dlg-head">
+      <h2 id="dlgTitle">新增记录</h2>
+      <button type="button" class="x" id="btnCancelRecord" aria-label="关闭">×</button>
+    </div>
+    <div class="parse-banner" id="dlgHint" hidden></div>
+
+    <div class="form-grid">
+      <label class="span2"><span>名称 <span class="req">*</span></span><input id="fName" maxlength="120" placeholder="例如：蓝桥杯 C/C++ 省赛一等奖"></label>
+      <label><span>类型</span><select id="fCat">
+        <option value="award">竞赛奖项</option><option value="cert">资格证书</option><option value="honor">荣誉证书</option>
+      </select></label>
+      <label><span>级别</span><select id="fLevel">
+        <option value="校级">校级</option><option value="市级">市级</option><option value="省级">省级</option><option value="国家级">国家级</option>
+      </select></label>
+      <label><span>竞赛</span><input id="fContest" list="contestList" placeholder="可留空"><datalist id="contestList"></datalist></label>
+      <label><span>奖项等次</span><select id="fRank">
+        <option value="">—</option><option>一等奖</option><option>二等奖</option><option>三等奖</option><option>特等奖</option><option>优秀奖</option>
+      </select></label>
+      <label><span>奖牌等级</span><select id="fMedal">
+        <option value="">—</option><option>金奖</option><option>银奖</option><option>铜奖</option>
+      </select></label>
+      <label><span>时间</span><input id="fDate" placeholder="2025.04（可只填年份）"></label>
+      <label class="span2"><span>详情</span><textarea id="fDesc" rows="3" maxlength="500" placeholder="选填：队伍、排名、说明"></textarea></label>
+      <label class="span2"><span>标签</span><input id="fTags" placeholder="逗号分隔，例如：算法, 个人赛"></label>
+    </div>
+
+    <div class="att-box">
+      <div class="att-top">
+        <span class="att-label">证书原图</span>
+        <span class="att-name" id="attName">未上传</span>
+      </div>
+      <div class="att-actions">
+        <button type="button" class="btn" id="btnAttach">上传图片</button>
+        <input type="file" id="attFile" accept="image/*" hidden>
+        <button type="button" class="btn" id="btnAttachView" hidden>查看原图</button>
+        <button type="button" class="btn danger-ghost" id="btnAttachClear" hidden>移除</button>
+      </div>
+    </div>
+
+    <div class="dlg-foot">
+      <button type="button" class="btn danger-ghost" id="btnDeleteInDlg" hidden>删除这条</button>
+      <div class="sp"></div>
+      <button type="button" class="btn" id="btnCancelRecord2">取消</button>
+      <button type="button" class="btn solid" id="btnSaveRecord">保存</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- 证书原件查看器 -->
+<dialog id="dlgView" class="dlg dlg-view">
+  <div class="viewer-head">
+    <div class="viewer-title">
+      <b id="viewTitle">证书原件</b>
+      <span class="view-meta" id="viewMeta"></span>
+    </div>
+    <button type="button" class="x" id="btnViewClose">×</button>
+  </div>
+  <div class="viewer-body">
+    <img id="viewImg" alt="证书原件">
+    <div class="viewer-err" id="viewErr" hidden>
+      <div class="ve-ico">🖼</div>
+      <p id="viewErrText">这张图片浏览器无法显示</p>
+      <p class="ve-tip">常见原因：照片是 HEIC / TIFF 等格式，或文件已损坏。<br>可以点「保存到本地」后用系统看图软件打开。</p>
+    </div>
+  </div>
+  <div class="viewer-foot">
+    <div class="sp"></div>
+    <button type="button" class="btn" id="btnViewDownload">保存到本地</button>
+    <button type="button" class="btn solid" id="btnViewClose2">关闭</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script src="js/db.js?v=3"></script>
+<script src="js/parse.js?v=3"></script>
+<script src="js/charts.js?v=3"></script>
+<script src="js/output.js?v=3"></script>
+<script src="js/app.js?v=3"></script>
+</body>
+</html>
