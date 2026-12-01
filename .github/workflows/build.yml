@@ -20,6 +20,18 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # 锁文件里 electron 缺少 hasInstallScript 标记，npm ci 不会触发它的安装脚本，
+      # 导致 Electron 运行时缺失、electron-builder 打包失败。这里显式补一次。
+      - name: Ensure Electron binary
+        shell: pwsh
+        run: |
+          if (-not (Test-Path 'node_modules/electron/path.txt')) {
+            Write-Host 'Electron binary missing, installing...'
+            node node_modules/electron/install.js
+          } else {
+            Write-Host 'Electron binary already present, skip.'
+          }
+
       - name: Build installer and portable zip
         run: npm run dist
         env:

@@ -98,6 +98,12 @@ npm install
 npm start
 ```
 
+> 若打包时提示找不到 Electron 运行时（部分 npm 版本的脚本执行策略会跳过安装脚本），补一步：
+>
+> ```powershell
+> node node_modules/electron/install.js
+> ```
+
 ### 打包
 
 ```powershell
